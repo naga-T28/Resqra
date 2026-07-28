@@ -1,0 +1,37 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font-family: system-ui, sans-serif;
+}
+
+.app-shell__body {
+  display: grid;
+  grid-template-columns: 240px 1fr 320px;
+  flex: 1;
+  min-height: 0;
+}
+
+.app-shell__sidebar,
+.app-shell__agent-panel {
+  overflow: auto;
+  padding: 8px;
+}
+
+.app-shell__workspace {
+  overflow: auto;
+  padding: 8px;
+}
+
+.app-shell__status-bar {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+}

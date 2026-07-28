@@ -1,0 +1,12 @@
+node_modules
+out
+dist
+test-results
+playwright-report
+package-lock.json
+.claude
+
+# 通常のドキュメント・研究プロジェクトTASK記録。コード整形の対象外とする。
+docs
+tasks
+*.md
