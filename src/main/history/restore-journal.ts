@@ -15,6 +15,18 @@ export interface RestoreJournal {
   readonly operationId: string
   readonly status: RestoreJournalStatus
   readonly files: readonly RestoreJournalFileState[]
+  /**
+   * この復元操作の実行前に自動作成された退避チェックポイント（`before_restore`種別）のID。
+   * 存在しない場合は`null`（TASK-063の起動時ロールバック判定が、どの退避チェックポイントへ
+   * 戻すべきかを判定するために使う、2026-07-28コードレビューFIX-004対応）。
+   */
+  readonly beforeRestoreCheckpointId: string | null
+  /**
+   * この復元操作が内容を復元しようとしている元のチェックポイントのID。存在しない場合は
+   * `null`（TASK-063の起動時「再試行」判定が、どのmanifestを使って復元を再開すべきかを
+   * 判定するために使う）。
+   */
+  readonly sourceCheckpointId: string | null
   readonly createdAt: string
   readonly updatedAt: string
 }
@@ -34,6 +46,8 @@ const ALLOWED_TRANSITIONS: Record<RestoreJournalStatus, readonly RestoreJournalS
 export interface CreateRestoreJournalInput {
   readonly operationId: string
   readonly targetRelativePaths: readonly string[]
+  readonly beforeRestoreCheckpointId?: string | null
+  readonly sourceCheckpointId?: string | null
   readonly now?: string
 }
 
@@ -48,6 +62,8 @@ export function createRestoreJournal(input: CreateRestoreJournalInput): RestoreJ
       applied: false,
       stagingPath: null
     })),
+    beforeRestoreCheckpointId: input.beforeRestoreCheckpointId ?? null,
+    sourceCheckpointId: input.sourceCheckpointId ?? null,
     createdAt: now,
     updatedAt: now
   }

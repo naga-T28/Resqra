@@ -156,13 +156,22 @@ import type {
 } from '../shared/ipc-contract/channels/checkpoint'
 import {
   RESTORE_PREVIEW_CHANNEL,
-  RESTORE_APPLY_SINGLE_FILE_CHANNEL
+  RESTORE_APPLY_SINGLE_FILE_CHANNEL,
+  RESTORE_LIST_INCOMPLETE_CHANNEL,
+  RESTORE_ROLLBACK_INCOMPLETE_CHANNEL,
+  RESTORE_RETRY_INCOMPLETE_CHANNEL
 } from '../shared/ipc-contract/channels/restore.channel'
 import type {
   RestorePreviewRequest,
   RestorePreviewResponse,
   RestoreApplySingleFileRequest,
-  RestoreApplySingleFileResponse
+  RestoreApplySingleFileResponse,
+  RestoreListIncompleteRequest,
+  RestoreListIncompleteResponse,
+  RestoreRollbackIncompleteRequest,
+  RestoreRollbackIncompleteResponse,
+  RestoreRetryIncompleteRequest,
+  RestoreRetryIncompleteResponse
 } from '../shared/ipc-contract/channels/restore'
 import {
   AGENT_CHECK_CONTEXT_PATH_CHANNEL,
@@ -351,7 +360,19 @@ const resqraApi = {
     applySingleFile: (
       input: RestoreApplySingleFileRequest
     ): Promise<IpcResult<RestoreApplySingleFileResponse>> =>
-      invokeIpc(RESTORE_APPLY_SINGLE_FILE_CHANNEL, input)
+      invokeIpc(RESTORE_APPLY_SINGLE_FILE_CHANNEL, input),
+    listIncomplete: (
+      input: RestoreListIncompleteRequest
+    ): Promise<IpcResult<RestoreListIncompleteResponse>> =>
+      invokeIpc(RESTORE_LIST_INCOMPLETE_CHANNEL, input),
+    rollbackIncomplete: (
+      input: RestoreRollbackIncompleteRequest
+    ): Promise<IpcResult<RestoreRollbackIncompleteResponse>> =>
+      invokeIpc(RESTORE_ROLLBACK_INCOMPLETE_CHANNEL, input),
+    retryIncomplete: (
+      input: RestoreRetryIncompleteRequest
+    ): Promise<IpcResult<RestoreRetryIncompleteResponse>> =>
+      invokeIpc(RESTORE_RETRY_INCOMPLETE_CHANNEL, input)
   },
   agent: {
     checkContextPath: (

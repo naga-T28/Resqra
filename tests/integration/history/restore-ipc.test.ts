@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,8 @@ import { registerRestoreIpcHandlers } from '../../../src/main/ipc/restore'
 import { openHistoryDb, type HistoryDb } from '../../../src/main/db/history-db'
 import { createCheckpoint } from '../../../src/main/history/create-checkpoint'
 import { acquireRestoreLock, releaseRestoreLock } from '../../../src/main/history/restore-lock'
+import { readRestoreJournal } from '../../../src/main/history/restore-journal'
+import { createConfigStore, EMPTY_PROJECT_CONFIG } from '../../../src/main/project/config-store'
 import {
   RESTORE_PREVIEW_CHANNEL,
   RESTORE_APPLY_SINGLE_FILE_CHANNEL
@@ -37,6 +39,12 @@ function getHandler<TResponse>(channel: string): HandlerFn<TResponse> {
     throw new Error(`No handler registered for channel: ${channel}`)
   }
   return call[1] as HandlerFn<TResponse>
+}
+
+async function readOnlyOperationJournal(rootPath: string) {
+  const operationsDirPath = path.join(rootPath, '.researchflow', 'history', 'operations')
+  const [operationId] = await readdir(operationsDirPath)
+  return readRestoreJournal(rootPath, operationId)
 }
 
 async function createSourceCheckpoint(rootPath: string, db: HistoryDb): Promise<string> {
@@ -103,10 +111,76 @@ describe('単一ファイル復元IPC（TASK-062）', () => {
       expect(applyResult.data.journalStatus).toBe('completed')
       expect(applyResult.data.applied).toBe(true)
       expect(typeof applyResult.data.beforeRestoreCheckpointId).toBe('string')
+
+      // 2026-07-28修正（FIX-004）: 退避チェックポイントIDがjournalへ永続化されていることを確認する
+      const persistedJournal = await readOnlyOperationJournal(rootPath)
+      expect(persistedJournal.beforeRestoreCheckpointId).toBe(
+        applyResult.data.beforeRestoreCheckpointId
+      )
+      expect(persistedJournal.status).toBe('completed')
     }
 
     const content = await readFile(path.join(rootPath, 'note.md'), 'utf-8')
     expect(content).toBe('元の内容')
+  })
+
+  it('異常系: 保護パスに一致するファイルはconfirmProtectedPathなしでは拒否され、確認後に成功する（FIX-007）', async () => {
+    const checkpointId = await createSourceCheckpoint(rootPath, db)
+    await writeFile(path.join(rootPath, 'note.md'), 'さらに変更後の内容', 'utf-8')
+    await createConfigStore(rootPath).writeConfig({
+      ...EMPTY_PROJECT_CONFIG,
+      protectedPaths: ['note.md']
+    })
+
+    const applyHandler = getHandler<RestoreApplySingleFileResponse>(
+      RESTORE_APPLY_SINGLE_FILE_CHANNEL
+    )
+    const rejectedResult = await applyHandler(fakeEvent, {
+      rootPath,
+      projectId: 'project-001',
+      checkpointId,
+      filePath: 'note.md'
+    })
+
+    expect(rejectedResult.ok).toBe(false)
+    if (!rejectedResult.ok) {
+      expect(rejectedResult.error.code).toBe('PROTECTED_PATH')
+    }
+    expect(await readFile(path.join(rootPath, 'note.md'), 'utf-8')).toBe('さらに変更後の内容')
+
+    const confirmedResult = await applyHandler(fakeEvent, {
+      rootPath,
+      projectId: 'project-001',
+      checkpointId,
+      filePath: 'note.md',
+      confirmProtectedPath: true
+    })
+
+    expect(confirmedResult.ok).toBe(true)
+    expect(await readFile(path.join(rootPath, 'note.md'), 'utf-8')).toBe('元の内容')
+  })
+
+  it('異常系: 現在のファイルが削除済みの場合はFILE_CONFLICTで拒否され、退避チェックポイントも作成されない（FIX-006）', async () => {
+    const checkpointId = await createSourceCheckpoint(rootPath, db)
+    await unlink(path.join(rootPath, 'note.md'))
+
+    const applyHandler = getHandler<RestoreApplySingleFileResponse>(
+      RESTORE_APPLY_SINGLE_FILE_CHANNEL
+    )
+    const result = await applyHandler(fakeEvent, {
+      rootPath,
+      projectId: 'project-001',
+      checkpointId,
+      filePath: 'note.md'
+    })
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.code).toBe('FILE_CONFLICT')
+    }
+
+    const operationsDirPath = path.join(rootPath, '.researchflow', 'history', 'operations')
+    await expect(readdir(operationsDirPath)).rejects.toThrow()
   })
 
   it('異常系: ロック取得中に復元を試みると拒否され、ファイル内容は変化しない', async () => {

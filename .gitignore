@@ -88,6 +88,7 @@ Desktop.ini
 
 # Local planning and AI tool instructions
 /tasks/
+/fix/
 /docs/tasks.md
 /docs/spikes/
 /PROGRESS.md

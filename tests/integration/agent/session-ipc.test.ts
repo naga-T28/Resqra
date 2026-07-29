@@ -53,7 +53,9 @@ describe('エージェントセッションIPC（TASK-065）', () => {
 
   it('正常系: セッション開始→メッセージ送信でagent:outputイベントが逐次配信され、キャンセルできる', async () => {
     const sentEvents: unknown[] = []
-    const fakeWindow = { webContents: { send: vi.fn((_channel, payload) => sentEvents.push(payload)) } }
+    const fakeWindow = {
+      webContents: { send: vi.fn((_channel, payload) => sentEvents.push(payload)) }
+    }
     vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([fakeWindow] as never)
 
     const startHandler = getHandler<StartAgentSessionResponse>(AGENT_START_SESSION_CHANNEL)

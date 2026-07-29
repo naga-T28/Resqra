@@ -48,7 +48,9 @@ function mapApplyApprovedPatchesFailureCode(
  * 加え、requirements.md 5.4節のエージェントセッションIPC（TASK-065）を登録する。`adapter`は
  * 既定で`ClaudeCodeCliAdapter`を使うが、テストからは`createMockAgentAdapter()`等を注入できる。
  */
-export function registerAgentIpcHandlers(adapter: AgentAdapter = createClaudeCodeCliAdapter()): void {
+export function registerAgentIpcHandlers(
+  adapter: AgentAdapter = createClaudeCodeCliAdapter()
+): void {
   const activeSessionUnsubscribers = new Map<string, () => void>()
 
   registerIpcHandler(checkContextPathContract, async (input) => {

@@ -157,19 +157,33 @@ export interface CreateCheckpointFailure {
 
 export type CreateCheckpointResult = CreateCheckpointSuccess | CreateCheckpointFailure
 
+export interface CreateCheckpointOptions {
+  /**
+   * 復元処理自身が排他ロックを保持した状態で、その復元専用の退避チェックポイント
+   * （`before_restore`）を作成する場合に`true`を渡す。通常のチェックポイント作成
+   * （TASK-039/044の呼び出し元）では指定しない（2026-07-28コードレビューFIX-004対応。
+   * `restore:apply-single-file`がロックを先に取得してから退避チェックポイントを作る
+   * 構成へ変更したため、下記の通常ロック確認をそのまま適用すると自分自身のロックで
+   * 拒否されてしまうことを避けるためのバイパス）。
+   */
+  readonly skipRestoreLockCheck?: boolean
+}
+
 /**
  * requirements.md 15.4節・AC-008のチェックポイント作成。TASK-035の`commitManifest`で
  * manifest+オブジェクトストアへ書き込んだうえで、TASK-026のスキーマ
  * （`checkpoints`/`checkpoint_files`）へ同じ内容を反映する。変更ファイルが0件の場合は
  * `NO_CHANGES`で作成をブロックする。
  * requirements.md 15.6節・TASK-061: 復元処理中（排他ロック取得中）は作成を拒否する。
+ * `options.skipRestoreLockCheck`が`true`の場合はこの確認を省略する。
  */
 export async function createCheckpoint(
   rootPath: string,
   db: HistoryDb,
-  input: CreateCheckpointInput
+  input: CreateCheckpointInput,
+  options: CreateCheckpointOptions = {}
 ): Promise<CreateCheckpointResult> {
-  if (await isRestoreLocked(rootPath)) {
+  if (!options.skipRestoreLockCheck && (await isRestoreLocked(rootPath))) {
     return { ok: false, reason: 'RESTORE_LOCKED' }
   }
   if (input.changedRelativePaths.length === 0) {

@@ -3,7 +3,10 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createConfigStore, EMPTY_PROJECT_CONFIG } from '../../../src/main/project/config-store'
-import { createProtectedPathRules, createExcludedPathRules } from '../../../src/main/security/path-rules'
+import {
+  createProtectedPathRules,
+  createExcludedPathRules
+} from '../../../src/main/security/path-rules'
 
 describe('プロジェクト設定UI（保護パス編集）の統合テスト', () => {
   let workDir: string

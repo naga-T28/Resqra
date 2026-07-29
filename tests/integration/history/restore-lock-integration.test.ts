@@ -119,10 +119,19 @@ describe('復元排他ロックの既存関数への統合（TASK-061）', () =>
         isMilestone: false
       },
       files: [
-        { relativePath: 'note.md', contentHash, fileSize: 100, mimeType: 'text/plain', storageMode: 'full' }
+        {
+          relativePath: 'note.md',
+          contentHash,
+          fileSize: 100,
+          mimeType: 'text/plain',
+          storageMode: 'full'
+        }
       ]
     }
-    const preparing = createRestoreJournal({ operationId: 'op-locked', targetRelativePaths: ['note.md'] })
+    const preparing = createRestoreJournal({
+      operationId: 'op-locked',
+      targetRelativePaths: ['note.md']
+    })
     const readyResult = transitionRestoreJournal(preparing, 'ready')
     if (!readyResult.ok) throw new Error('unexpected')
 

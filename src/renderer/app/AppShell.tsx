@@ -13,6 +13,8 @@ import { SearchPanel } from '../features/search/SearchPanel'
 import { TerminalTabs } from '../features/terminal/TerminalTabs'
 import { GlobalSettingsView } from '../features/settings/GlobalSettingsView'
 import { HistoryList } from '../features/history/HistoryList'
+import { RestoreRecoveryDialog } from '../features/history/RestoreRecoveryDialog'
+import { AgentPanel } from '../features/agent/AgentPanel'
 import { SidebarTabs, type SidebarTabDefinition } from './SidebarTabs'
 import { WorkspaceTabs, type WorkspaceTabDefinition } from './WorkspaceTabs'
 
@@ -133,7 +135,11 @@ function AppWorkspace(): JSX.Element {
           )}
         </main>
         <aside className="app-shell__agent-panel" data-testid="right-agent-panel">
-          Right AI Panel
+          {activeProjectId && activeProjectRootPath ? (
+            <AgentPanel rootPath={activeProjectRootPath} projectId={activeProjectId} />
+          ) : (
+            'Right AI Panel'
+          )}
         </aside>
       </div>
       <footer className="app-shell__status-bar" data-testid="status-bar">
@@ -161,6 +167,7 @@ function AppWorkspace(): JSX.Element {
           <GlobalSettingsView />
         </div>
       )}
+      {activeProjectRootPath && <RestoreRecoveryDialog rootPath={activeProjectRootPath} />}
     </div>
   )
 }

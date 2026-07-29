@@ -70,7 +70,11 @@ test.describe('AppShell統合：履歴タブからのチェックポイント作
     const { app, window, userDataDir } = await launchApp()
 
     try {
-      await registerAndSwitchToProject(window, 'TASK-068 Checkpoint Create Project', projectRootPath)
+      await registerAndSwitchToProject(
+        window,
+        'TASK-068 Checkpoint Create Project',
+        projectRootPath
+      )
 
       await window.locator('[data-testid="sidebar-tab-history"]').click()
       await expect(window.locator('[data-testid="history-list"]')).toBeVisible()
@@ -123,9 +127,7 @@ test.describe('AppShell統合：履歴タブからのチェックポイント作
       const overlay = window.locator('[data-testid="create-checkpoint-overlay"]')
       await expect(overlay).toBeVisible()
       await expect(overlay.locator('[data-testid="create-checkpoint-no-changes"]')).toBeVisible()
-      await expect(
-        overlay.getByRole('button', { name: 'チェックポイントを作成' })
-      ).toBeDisabled()
+      await expect(overlay.getByRole('button', { name: 'チェックポイントを作成' })).toBeDisabled()
 
       await deleteProject(window, 'TASK-068 No Changes Project')
     } finally {

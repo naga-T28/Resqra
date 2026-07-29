@@ -12,6 +12,7 @@ import {
 import {
   createRestoreJournal,
   transitionRestoreJournal,
+  readRestoreJournal,
   type RestoreJournal
 } from '../../../src/main/history/restore-journal'
 import type { CheckpointManifest, ManifestFileEntry } from '../../../src/main/history/manifest'
@@ -98,7 +99,7 @@ describe('applyRestore（復元適用の統合テスト、TASK-060）', () => {
     expect(await readFile(path.join(projectRootPath, 'note2.md'), 'utf-8')).toBe('復元後の内容2')
   })
 
-  it('異常系: ハッシュ不一致のファイルは本番パスへ反映されず、journalがfailedになる', async () => {
+  it('異常系: 複数ファイルのうち1件でもハッシュ不一致があれば、いずれのファイルも本番パスへ反映されずjournalがfailedになる（2026-07-28修正: 全件検証後の二段階適用）', async () => {
     const hashOk = await saveObject(projectRootPath, '正常な復元内容')
     const hashCorrupted = await saveObject(projectRootPath, '元の内容')
 
@@ -133,11 +134,13 @@ describe('applyRestore（復元適用の統合テスト、TASK-060）', () => {
     const result = await applyRestore(projectRootPath, readyJournal, manifest)
 
     expect(result.journal.status).toBe('failed')
+    // ok.mdは検証自体には成功するが、corrupted.mdの検証失敗により
+    // 「全件検証してから適用する」設計のとおり、どちらも本番パスへ反映されない
     expect(result.files).toEqual([
-      { relativePath: 'ok.md', applied: true },
+      { relativePath: 'ok.md', applied: false },
       { relativePath: 'corrupted.md', applied: false, reason: 'HASH_MISMATCH' }
     ])
-    expect(await readFile(path.join(projectRootPath, 'ok.md'), 'utf-8')).toBe('正常な復元内容')
+    expect(await readFile(path.join(projectRootPath, 'ok.md'), 'utf-8')).toBe('編集後の内容')
     expect(await readFile(path.join(projectRootPath, 'corrupted.md'), 'utf-8')).toBe(
       '変更されないはずの内容'
     )
@@ -153,5 +156,38 @@ describe('applyRestore（復元適用の統合テスト、TASK-060）', () => {
     expect(result.files).toEqual([
       { relativePath: 'missing.md', applied: false, reason: 'NOT_IN_MANIFEST' }
     ])
+  })
+
+  it('正常系: 適用完了後、返り値のjournalとディスク上に永続化されたjournalの内容が一致する（2026-07-28修正: ファイル適用ごとの原子的永続化）', async () => {
+    const hash = await saveObject(projectRootPath, '復元後の内容')
+    await writeFile(path.join(projectRootPath, 'note.md'), '編集後の内容', 'utf-8')
+
+    const manifest = buildManifest([
+      {
+        relativePath: 'note.md',
+        contentHash: hash,
+        fileSize: 100,
+        mimeType: 'text/plain',
+        storageMode: 'full'
+      }
+    ])
+    const readyJournal = buildReadyJournal('op-004', ['note.md'])
+
+    const result = await applyRestore(projectRootPath, readyJournal, manifest)
+    const persisted = await readRestoreJournal(projectRootPath, 'op-004')
+
+    expect(result.journal.status).toBe('completed')
+    expect(persisted).toEqual(result.journal)
+    expect(persisted.files).toEqual([{ relativePath: 'note.md', applied: true, stagingPath: null }])
+  })
+
+  it('正常系: 検証失敗時も、ディスク上のjournalがfailedとして永続化される', async () => {
+    const manifest = buildManifest([])
+    const readyJournal = buildReadyJournal('op-005', ['missing.md'])
+
+    await applyRestore(projectRootPath, readyJournal, manifest)
+    const persisted = await readRestoreJournal(projectRootPath, 'op-005')
+
+    expect(persisted.status).toBe('failed')
   })
 })

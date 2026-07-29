@@ -100,7 +100,12 @@ test.describe('AppShell統合：履歴詳細からの単一ファイル復元（
       await window.locator('[data-testid="sidebar-tab-history"]').click()
       await expect(window.locator('[data-testid="history-list"]')).toBeVisible()
 
-      await createCheckpointViaUi(window, notePath, '# Checkpoint content', '復元対象チェックポイント')
+      await createCheckpointViaUi(
+        window,
+        notePath,
+        '# Checkpoint content',
+        '復元対象チェックポイント'
+      )
 
       // チェックポイント作成後、さらにファイルを変更する（復元で元に戻ることを確認するため）
       await writeFile(notePath, '# Further changed content', 'utf-8')
@@ -127,9 +132,7 @@ test.describe('AppShell統合：履歴詳細からの単一ファイル復元（
       await restoreDialog.locator('[data-testid="restore-confirm-execute"]').click()
       await expect(restoreDialog.locator('[data-testid="restore-confirm-success"]')).toBeVisible()
 
-      await expect
-        .poll(async () => readFile(notePath, 'utf-8'))
-        .toBe('# Checkpoint content')
+      await expect.poll(async () => readFile(notePath, 'utf-8')).toBe('# Checkpoint content')
 
       await restoreDialog.getByRole('button', { name: '閉じる' }).click()
       await expect(restoreOverlay).toHaveCount(0)
@@ -159,7 +162,12 @@ test.describe('AppShell統合：履歴詳細からの単一ファイル復元（
       await window.locator('[data-testid="sidebar-tab-history"]').click()
       await expect(window.locator('[data-testid="history-list"]')).toBeVisible()
 
-      await createCheckpointViaUi(window, notePath, '# Checkpoint content', 'キャンセルテスト用チェックポイント')
+      await createCheckpointViaUi(
+        window,
+        notePath,
+        '# Checkpoint content',
+        'キャンセルテスト用チェックポイント'
+      )
 
       await writeFile(notePath, '# Content before cancel test', 'utf-8')
 

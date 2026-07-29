@@ -101,7 +101,9 @@ test.describe('AppShell統合：タスクタブからのTASK完了（TASK-069）
         { timeout: 5000 }
       )
 
-      await wizard.locator('[data-testid="complete-task-incomplete-reason"]').fill('E2Eテストのため未達のまま完了')
+      await wizard
+        .locator('[data-testid="complete-task-incomplete-reason"]')
+        .fill('E2Eテストのため未達のまま完了')
       await wizard.getByRole('button', { name: '完了する' }).click()
       await expect(wizard.locator('[data-testid="complete-task-completed-message"]')).toBeVisible()
       await completeOverlay.getByRole('button', { name: '閉じる' }).click()
